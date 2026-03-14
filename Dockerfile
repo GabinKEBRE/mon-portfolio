@@ -23,7 +23,7 @@ COPY . .
 # On ajoute ces variables pour ignorer les erreurs de build non-critiques
 ENV NEXT_TELEMETRY_DISABLED 1
 ENV NEXT_PUBLIC_SUPABASE_URL="https://zxarxcykxdypbaevbfvc.supabase.co"
-ENV SUPABASE_SERVICE_ROLE_KEY="sb_secret_j7dYQ7Lv4jq9koIToDLH-w_7fiDHEih"
+ENV SUPABASE_SERVICE_ROLE_KEY="placeholder_key"
 ENV DATABASE_URL="postgresql://placeholder:placeholder@localhost:5432/placeholder"
 
 # On ignore ESLint et Typescript pendant le build pour passer en production
