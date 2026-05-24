@@ -21,7 +21,7 @@ export default function RootLayout({
         <Navbar />
         {children}
         <footer className="text-center py-8 text-gray-500 text-sm border-t border-white/5">
-          © 2026 Gabin Kebre • 23 ans • MBA Expert en Cybersécurité • Alternance Septembre 2026
+          © 2026 Gabin Kebre • Tous droits réservés • MBA Expert en Cybersécurité • Alternance Septembre 2026
         </footer>
       </body>
     </html>

@@ -1,53 +1,56 @@
-import { createClient } from '@supabase/supabase-js'
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server';
+import path from 'path';
+import fs from 'fs';
 
-// On récupère les clés, mais on ne fait pas planter le build si elles manquent
-const supabaseUrl = 'https://zxarxcykxdypbaevbfvc.supabase.co'
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
-
-export async function POST(request: Request) {
-  // On vérifie la clé seulement au moment de l'appel réel
-  if (!supabaseKey) {
-    return NextResponse.json({ error: 'Supabase key missing' }, { status: 500 })
-  }
-
-  const supabase = createClient(supabaseUrl, supabaseKey)
-  
+export async function POST(req: NextRequest) {
   try {
-    const formData = await request.formData()
-    const files = formData.getAll('files') as File[]
-    // ... reste du code identique ...
+    const formData = await req.formData();
+    const files = formData.getAll('files') as File[];
 
     if (!files || files.length === 0) {
-      return NextResponse.json({ error: 'Aucun fichier reçu' }, { status: 400 })
+      return NextResponse.json({ error: "Aucun fichier reçu" }, { status: 400 });
     }
 
-    const uploadedFiles = []
+    const uploadDir = path.join(process.cwd(), 'public', 'uploads');
+
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+
+    const savedFiles: string[] = [];
 
     for (const file of files) {
-      const buffer = Buffer.from(await file.arrayBuffer())
-      const fileName = `${Date.now()}-${file.name.replace(/\s+/g, '_')}`
+      const bytes = await file.arrayBuffer();
+      const buffer = Buffer.from(bytes);
 
-      const { data, error } = await supabase.storage
-        .from('projets')
-        .upload(fileName, buffer, {
-          contentType: file.type,
-          upsert: true
-        })
+      // Récupérer l'extension proprement
+      const ext = path.extname(file.name).toLowerCase() || '.jpg';
 
-      if (error) throw error
+      // Nettoyage complet du nom : accents, espaces, caractères spéciaux
+      const baseName = path.basename(file.name, path.extname(file.name))
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')    // supprime les accents
+        .replace(/[^a-zA-Z0-9_\-]/g, '-')  // remplace tout ce qui n'est pas alphanum
+        .replace(/-+/g, '-')               // tirets multiples → un seul
+        .replace(/^-|-$/g, '')             // supprime tirets en début/fin
+        .toLowerCase()
+        .substring(0, 80);                 // limite la longueur
 
-      // Récupération de l'URL publique
-      const { data: { publicUrl } } = supabase.storage
-        .from('projets')
-        .getPublicUrl(fileName)
+      const safeName = `${Date.now()}-${baseName}${ext}`;
+      const filePath = path.join(uploadDir, safeName);
 
-      uploadedFiles.push(publicUrl)
+      fs.writeFileSync(filePath, buffer);
+
+      savedFiles.push(`/uploads/${safeName}`);
     }
 
-    return NextResponse.json({ success: true, files: uploadedFiles })
+    return NextResponse.json({
+      message: "Upload réussi",
+      files: savedFiles
+    });
+
   } catch (error) {
-    console.error('Erreur Upload:', error)
-    return NextResponse.json({ error: 'Erreur lors de l\'upload vers Supabase' }, { status: 500 })
+    console.error("Erreur Upload:", error);
+    return NextResponse.json({ error: "Erreur lors de l'upload" }, { status: 500 });
   }
 }

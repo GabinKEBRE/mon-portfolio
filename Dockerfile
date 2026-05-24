@@ -1,57 +1,42 @@
-#FROM node:18-alpine AS base
 FROM node:20-alpine AS base
-# 1. Installation des dépendances
+
+# 1. Dépendances
 FROM base AS deps
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
-# Copier les fichiers de package ET le dossier prisma
 COPY package.json package-lock.json ./
 COPY prisma ./prisma/
-
-# Installer les dépendances (génère souvent le client prisma automatiquement)
 RUN npm ci
 
-# 2. Construction de l'application
-# ... (début identique)
-
+# 2. Build
 FROM base AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# On ajoute ces variables pour ignorer les erreurs de build non-critiques
-ENV NEXT_TELEMETRY_DISABLED 1
-ENV NEXT_PUBLIC_SUPABASE_URL="https://zxarxcykxdypbaevbfvc.supabase.co"
-ENV SUPABASE_SERVICE_ROLE_KEY="placeholder_key"
+ENV NEXT_TELEMETRY_DISABLED=1
+
+# Variables placeholder pour éviter les erreurs Prisma au build
 ENV DATABASE_URL="postgresql://placeholder:placeholder@localhost:5432/placeholder"
 
-# On ignore ESLint et Typescript pendant le build pour passer en production
-RUN npm run build -- --no-lint
-# --- ASTUCE POUR LE BUILD ---
-#ENV DATABASE_URL="postgresql://placeholder:placeholder@localhost:5432/placeholder"
-# On s'assure que le client est généré
 RUN npx prisma generate
-RUN npm run build
+RUN npm run build -- --no-lint
 
-# 3. Image finale
-FROM base AS runner
+# 3. Runner
+FROM node:20-alpine AS runner
 WORKDIR /app
-ENV NODE_ENV production
-ENV NEXT_TELEMETRY_DISABLED 1
 
-RUN addgroup --system --gid 1001 nodejs
-RUN adduser --system --uid 1001 nextjs
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV PORT=3000
 
+# Copier les fichiers standalone
 COPY --from=builder /app/public ./public
-RUN mkdir .next
-RUN chown nextjs:nodejs .next
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
 
-COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+EXPOSE 3000
 
-USER nextjs
-EXPOSE 8080
-ENV PORT 8080
-
+# Lancer Next.js sur le port 3000
 CMD ["node", "server.js"]

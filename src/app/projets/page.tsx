@@ -83,17 +83,16 @@ export default function ProjetsPage() {
                 <div key={project.id} className="projet-card">
                   {/* Image du projet */}
                   {images.length > 0 && (
-                    <div className="projet-image-container">
-                      <Image
-                        src={images[0]}
+                   <div className="projet-image-container">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                     <img
+                       src={images[0]}
                         alt={project.title}
-                        fill
-                        className="projet-image"
-                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                      />
-                    </div>
-                  )}
-
+                         className="projet-image"
+                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        />
+                   </div>
+                    )}
                   {/* Contenu */}
                   <div className="projet-content">
                     <div className="projet-header">
